@@ -12,6 +12,8 @@ const Dashboard = () => {
   const [loadingCandidates, setLoadingCandidates] = useState(true);
   const [modal, setModal] = useState({ open: false, mode: 'add', candidate: null });
   const [deletingId, setDeletingId] = useState(null);
+  const [cardOrder, setCardOrder] = useState(['candidates', 'skills', 'experience']);
+  const [draggedIdx, setDraggedIdx] = useState(null);
 
   const fetchAnalytics = useCallback(async () => {
     setLoadingAnalytics(true);
@@ -84,56 +86,112 @@ const Dashboard = () => {
             <Loader2 size={16} className="spinner" /> Loading analytics…
           </div>
         ) : analytics ? (
-          <div className="analytics-grid">
-            {/* Total Candidates */}
-            <div className="stat-card">
-              <Users size={22} className="stat-icon" />
-              <div className="stat-value">{analytics.total_candidates}</div>
-              <div className="stat-label">Total Candidates</div>
-            </div>
-
-            {/* Top Skills */}
-            <div className="stat-card" style={{ gridColumn: 'span 2' }}>
-              <Zap size={22} className="stat-icon" />
-              <div className="stat-label" style={{ marginBottom: '0.5rem' }}>Top Skills in Pool</div>
-              {analytics.top_skills.length > 0 ? (
-                <div className="skill-tags">
-                  {analytics.top_skills.map((skill) => (
-                    <span key={skill} className="skill-tag">{skill}</span>
-                  ))}
+          <div className="analytics-grid draggable">
+            {cardOrder.map((cardType, idx) => {
+              if (cardType === 'candidates') return (
+                <div 
+                  key="candidates" 
+                  className={`stat-card draggable ${draggedIdx === idx ? 'dragging' : ''}`}
+                  draggable
+                  onDragStart={() => setDraggedIdx(idx)}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (draggedIdx === null || draggedIdx === idx) return;
+                    const newOrder = [...cardOrder];
+                    const temp = newOrder[draggedIdx];
+                    newOrder.splice(draggedIdx, 1);
+                    newOrder.splice(idx, 0, temp);
+                    setCardOrder(newOrder);
+                    setDraggedIdx(idx);
+                  }}
+                  onDragEnd={() => setDraggedIdx(null)}
+                >
+                  <Users size={22} className="stat-icon" />
+                  <div className="stat-value">{analytics.total_candidates}</div>
+                  <div className="stat-label">Total Candidates</div>
                 </div>
-              ) : (
-                <span style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>No data yet</span>
-              )}
-            </div>
-
-            {/* Experience Distribution */}
-            <div className="stat-card" style={{ gridColumn: 'span 2' }}>
-              <BarChart2 size={22} className="stat-icon" />
-              <div className="stat-label" style={{ marginBottom: '0.75rem' }}>Experience Distribution</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                {Object.entries(analytics.experience_distribution).map(([band, count]) => {
-                  const pct = Math.round((count / analytics.total_candidates) * 100);
-                  return (
-                    <div key={band}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: '0.2rem' }}>
-                        <span style={{ color: 'var(--text-secondary)' }}>{band}</span>
-                        <span style={{ color: 'var(--accent-primary)', fontWeight: 700 }}>{count} ({pct}%)</span>
-                      </div>
-                      <div style={{ height: '4px', background: 'rgba(255,255,255,0.06)', borderRadius: '4px', overflow: 'hidden' }}>
-                        <div style={{
-                          height: '100%',
-                          width: `${pct}%`,
-                          background: 'linear-gradient(90deg, var(--accent-primary), var(--accent-secondary))',
-                          borderRadius: '4px',
-                          transition: 'width 0.8s ease'
-                        }} />
-                      </div>
+              );
+              
+              if (cardType === 'skills') return (
+                <div 
+                  key="skills" 
+                  className={`stat-card draggable ${draggedIdx === idx ? 'dragging' : ''}`}
+                  style={{ gridColumn: 'span 2' }}
+                  draggable
+                  onDragStart={() => setDraggedIdx(idx)}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (draggedIdx === null || draggedIdx === idx) return;
+                    const newOrder = [...cardOrder];
+                    const temp = newOrder[draggedIdx];
+                    newOrder.splice(draggedIdx, 1);
+                    newOrder.splice(idx, 0, temp);
+                    setCardOrder(newOrder);
+                    setDraggedIdx(idx);
+                  }}
+                  onDragEnd={() => setDraggedIdx(null)}
+                >
+                  <Zap size={22} className="stat-icon" />
+                  <div className="stat-label" style={{ marginBottom: '0.5rem' }}>Top Skills in Pool</div>
+                  {analytics.top_skills.length > 0 ? (
+                    <div className="skill-tags">
+                      {analytics.top_skills.map((skill) => (
+                        <span key={skill} className="skill-tag">{skill}</span>
+                      ))}
                     </div>
-                  );
-                })}
-              </div>
-            </div>
+                  ) : (
+                    <span style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>No data yet</span>
+                  )}
+                </div>
+              );
+
+              if (cardType === 'experience') return (
+                <div 
+                  key="experience" 
+                  className={`stat-card draggable ${draggedIdx === idx ? 'dragging' : ''}`}
+                  style={{ gridColumn: 'span 2' }}
+                  draggable
+                  onDragStart={() => setDraggedIdx(idx)}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (draggedIdx === null || draggedIdx === idx) return;
+                    const newOrder = [...cardOrder];
+                    const temp = newOrder[draggedIdx];
+                    newOrder.splice(draggedIdx, 1);
+                    newOrder.splice(idx, 0, temp);
+                    setCardOrder(newOrder);
+                    setDraggedIdx(idx);
+                  }}
+                  onDragEnd={() => setDraggedIdx(null)}
+                >
+                  <BarChart2 size={22} className="stat-icon" />
+                  <div className="stat-label" style={{ marginBottom: '0.75rem' }}>Experience Distribution</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                    {Object.entries(analytics.experience_distribution).map(([band, count]) => {
+                      const pct = Math.round((count / analytics.total_candidates) * 100);
+                      return (
+                        <div key={band}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: '0.2rem' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>{band}</span>
+                            <span style={{ color: 'var(--accent-primary)', fontWeight: 700 }}>{count} ({pct}%)</span>
+                          </div>
+                          <div style={{ height: '4px', background: 'rgba(255,255,255,0.06)', borderRadius: '4px', overflow: 'hidden' }}>
+                            <div style={{
+                              height: '100%',
+                              width: `${pct}%`,
+                              background: 'linear-gradient(90deg, var(--accent-primary), var(--accent-secondary))',
+                              borderRadius: '4px',
+                              transition: 'width 0.8s ease'
+                            }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+              return null;
+            })}
           </div>
         ) : (
           <p style={{ color: 'var(--text-secondary)' }}>Failed to load analytics.</p>

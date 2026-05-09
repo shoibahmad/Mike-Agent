@@ -87,7 +87,10 @@ const MatchResults = ({ candidates, shortlist, setShortlist }) => {
                 className={`candidate-card animate-slide-up delay-${(index % 6) + 1} ${isShortlisted ? 'shortlisted' : ''}`}
               >
                 <div className="candidate-header">
-                  <div className="candidate-name">{cand.name}</div>
+                  <div className="candidate-name">
+                    {cand.match_score > 90 && <span className="pulse-indicator" title="Hot Match" />}
+                    {cand.name}
+                  </div>
                   <div className="candidate-actions">
                     <div className={`score-badge ${getScoreClass(cand.match_score)}`}>
                       <Award size={13} />
@@ -106,6 +109,48 @@ const MatchResults = ({ candidates, shortlist, setShortlist }) => {
                   </div>
                 </div>
                 <p className="candidate-rationale">{cand.rationale}</p>
+
+                {/* AI Match Insights */}
+                <div className="match-insights">
+                  <div className="insight-scores">
+                    <div className="insight-score-row">
+                      <div className="insight-score-label">
+                        <span>Skills</span>
+                        <span>{Math.round(cand.skills_score || 0)}%</span>
+                      </div>
+                      <div className="insight-score-bar-bg">
+                        <div className="insight-score-bar-fill" style={{ width: `${cand.skills_score || 0}%` }} />
+                      </div>
+                    </div>
+                    <div className="insight-score-row">
+                      <div className="insight-score-label">
+                        <span>Experience</span>
+                        <span>{Math.round(cand.experience_score || 0)}%</span>
+                      </div>
+                      <div className="insight-score-bar-bg">
+                        <div className="insight-score-bar-fill" style={{ width: `${cand.experience_score || 0}%` }} />
+                      </div>
+                    </div>
+                    <div className="insight-score-row">
+                      <div className="insight-score-label">
+                        <span>Role Fit</span>
+                        <span>{Math.round(cand.role_fit_score || 0)}%</span>
+                      </div>
+                      <div className="insight-score-bar-bg">
+                        <div className="insight-score-bar-fill" style={{ width: `${cand.role_fit_score || 0}%` }} />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pro-con-tags">
+                    {(cand.pros || []).map((pro, i) => (
+                      <span key={i} className="tag-pro">+{pro}</span>
+                    ))}
+                    {(cand.cons || []).map((con, i) => (
+                      <span key={i} className="tag-con">-{con}</span>
+                    ))}
+                  </div>
+                </div>
               </div>
             );
           })}

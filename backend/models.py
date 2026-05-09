@@ -9,6 +9,11 @@ class CandidateMatch(BaseModel):
     name: str
     match_score: float
     rationale: str
+    skills_score: float
+    experience_score: float
+    role_fit_score: float
+    pros: List[str]
+    cons: List[str]
     location: Optional[str] = None
     role: Optional[str] = None
     skills: Optional[str] = None
@@ -40,6 +45,16 @@ class Candidate(BaseModel):
     skills: str
     experience_band: str
     location: str
+    status: str = "Matched"
+
+class StatusUpdate(BaseModel):
+    status: str
+
+class Activity(BaseModel):
+    id: Optional[str] = None
+    action: str
+    candidate_name: str
+    timestamp: str
 
 # --- Analytics Model ---
 

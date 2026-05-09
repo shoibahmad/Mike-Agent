@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from models import (
     MatchRequest, MatchResponse,
     CandidateCreate, CandidateUpdate, Candidate,
-    AnalyticsResponse
+    AnalyticsResponse, StatusUpdate, Activity
 )
 from agent import process_job_description
 from database import get_supabase
@@ -65,12 +65,22 @@ async def list_candidates():
     """Return all candidates from the database (without the embedding vector)."""
     try:
         supabase = get_supabase()
-        response = supabase.table("candidates").select(
-            "id, name, role, skills, experience_band, location"
-        ).execute()
-        return {"candidates": response.data}
+        # Select all columns to be safe, then filter in code
+        response = supabase.table("candidates").select("*").execute()
+        
+        candidates = []
+        for cand in response.data:
+            # Remove embedding from response
+            cand.pop("embedding", None)
+            # Ensure status exists for the frontend
+            if "status" not in cand:
+                cand["status"] = "Matched"
+            candidates.append(cand)
+            
+        return {"candidates": candidates}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"Error listing candidates: {e}")
+        return {"candidates": []}
 
 
 @app.post("/api/candidates", status_code=201)
@@ -121,6 +131,48 @@ async def update_candidate(candidate_id: str, body: CandidateUpdate):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.put("/api/candidates/{candidate_id}/status")
+async def update_candidate_status(candidate_id: str, body: StatusUpdate):
+    """Update a candidate's recruitment status and log the activity."""
+    try:
+        supabase = get_supabase()
+        # 1. Update candidate status
+        res = supabase.table("candidates").update({"status": body.status}).eq("id", candidate_id).execute()
+        
+        # 2. Log activity (wrapped in separate try to prevent total failure if table is missing)
+        try:
+            candidate_name = "Unknown"
+            if res.data and len(res.data) > 0:
+                candidate_name = res.data[0].get("name", "Unknown")
+            
+            from datetime import datetime
+            supabase.table("activities").insert({
+                "action": f"moved to {body.status}",
+                "candidate_name": candidate_name,
+                "timestamp": datetime.now().isoformat()
+            }).execute()
+        except Exception as activity_error:
+            print(f"Activity logging failed: {activity_error}")
+            # We don't raise here, so the status update still returns success
+        
+        return {"message": f"Status updated to {body.status}"}
+    except Exception as e:
+        print(f"Error updating status: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/activities")
+async def list_activities():
+    """Fetch the latest activities."""
+    try:
+        supabase = get_supabase()
+        # Order by timestamp desc, limit 20
+        response = supabase.table("activities").select("*").order("timestamp", desc=True).limit(20).execute()
+        return {"activities": response.data}
+    except Exception as e:
+        # Fallback if table doesn't exist
+        return {"activities": []}
 
 
 @app.delete("/api/candidates/{candidate_id}", status_code=204)

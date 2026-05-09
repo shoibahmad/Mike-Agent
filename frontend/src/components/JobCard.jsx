@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { Sparkles, Loader2 } from 'lucide-react';
 import axios from 'axios';
 
-const JobCard = ({ onResults }) => {
+const JobCard = ({ onResults, setLoading }) => {
   const [jdText, setJdText] = useState("We are looking for a Senior React Developer with 5+ years of experience. Must have strong skills in Next.js, Tailwind CSS, and TypeScript. Experience with Python/FastAPI is a plus. Remote role.");
-  const [loading, setLoading] = useState(false);
+  const [localLoading, setLocalLoading] = useState(false);
 
   const handleFindMatches = async () => {
     if (!jdText.trim()) return;
     
+    setLocalLoading(true);
     setLoading(true);
     try {
       // Assuming backend is running on localhost:8000
@@ -21,6 +22,7 @@ const JobCard = ({ onResults }) => {
       console.error("Error finding matches:", error);
       alert("Failed to find matches. Please ensure the backend is running.");
     } finally {
+      setLocalLoading(false);
       setLoading(false);
     }
   };
@@ -43,9 +45,9 @@ const JobCard = ({ onResults }) => {
       <button 
         className="btn-primary" 
         onClick={handleFindMatches}
-        disabled={loading}
+        disabled={localLoading}
       >
-        {loading ? (
+        {localLoading ? (
           <>
             <Loader2 size={18} className="spinner" /> 
             Mike is analyzing...

@@ -15,6 +15,11 @@ class JDRequirements(BaseModel):
 class RationaleResult(BaseModel):
     match_score: float = Field(description="A score between 0.0 and 100.0 indicating how well the candidate matches the JD")
     rationale: str = Field(description="A concise 1-2 sentence explanation of why the candidate is a match based on their skills and the JD")
+    skills_score: float = Field(description="Score (0-100) for technical skill alignment")
+    experience_score: float = Field(description="Score (0-100) for experience level alignment")
+    role_fit_score: float = Field(description="Score (0-100) for general role/culture fit")
+    pros: List[str] = Field(description="List of 2-3 short positive match points")
+    cons: List[str] = Field(description="List of 1-2 short negative or missing points")
 
 def extract_jd_requirements(jd_text: str) -> JDRequirements:
     llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0)
@@ -42,7 +47,12 @@ def evaluate_candidates(jd_reqs: JDRequirements, candidates: List[Dict[str, Any]
         Location: {cand.get('location')}
         
         Evaluate the match between the Job Requirements and the Candidate Profile. 
-        Provide a match score (0-100) and a brief rationale explaining the fit.
+        Provide:
+        1. An overall match score (0-100).
+        2. A brief rationale.
+        3. Specific scores (0-100) for Skills, Experience, and Role Fit.
+        4. A list of 2-3 "pros" (short tags).
+        5. A list of 1-2 "cons" (short tags).
         """
         
         try:
@@ -51,7 +61,16 @@ def evaluate_candidates(jd_reqs: JDRequirements, candidates: List[Dict[str, Any]
                 id=str(cand.get('id', 'unknown')),
                 name=cand.get('name', 'Unknown'),
                 match_score=eval_result.match_score,
-                rationale=eval_result.rationale
+                rationale=eval_result.rationale,
+                skills_score=eval_result.skills_score,
+                experience_score=eval_result.experience_score,
+                role_fit_score=eval_result.role_fit_score,
+                pros=eval_result.pros,
+                cons=eval_result.cons,
+                role=cand.get('role'),
+                skills=cand.get('skills'),
+                location=cand.get('location'),
+                experience_band=cand.get('experience_band')
             ))
         except Exception as e:
             # Fallback in case of parsing error
@@ -59,7 +78,12 @@ def evaluate_candidates(jd_reqs: JDRequirements, candidates: List[Dict[str, Any]
                 id=str(cand.get('id', 'unknown')),
                 name=cand.get('name', 'Unknown'),
                 match_score=50.0,
-                rationale="Could not generate detailed rationale."
+                rationale="Could not generate detailed rationale.",
+                skills_score=50.0,
+                experience_score=50.0,
+                role_fit_score=50.0,
+                pros=["Good effort"],
+                cons=["Needs review"]
             ))
             
     # Sort by match_score descending
